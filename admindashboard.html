@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Admin Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg: #0f172a;           /* slate-900 */
+      --panel: #111827;        /* gray-900 */
+      --muted: #9ca3af;        /* gray-400 */
+      --text: #e5e7eb;         /* gray-200 */
+      --accent: #6366f1;       /* indigo-500 */
+      --accent-2:#22c55e;      /* green-500 */
+      --accent-3:#f59e0b;      /* amber-500 */
+      --accent-4:#ef4444;      /* red-500 */
+      --border:#1f2937;        /* gray-800 */
+      --card:#0b1220;
+      --shadow: 0 10px 20px rgba(0,0,0,.3);
+    }
+    [data-theme="light"]{
+      --bg: #f8fafc;           /* slate-50 */
+      --panel: #ffffff;
+      --muted: #6b7280;
+      --text: #0f172a;
+      --accent: #4f46e5;
+      --accent-2:#16a34a;
+      --accent-3:#d97706;
+      --accent-4:#dc2626;
+      --border:#e5e7eb;
+      --card:#ffffff;
+      --shadow: 0 10px 20px rgba(15,23,42,.08);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      background:var(--bg); color:var(--text); display:flex; min-height:100vh;
+    }
+
+    /* Sidebar */
+    .sidebar{
+      width:260px; background:var(--panel); border-right:1px solid var(--border);
+      padding:20px; position:sticky; top:0; height:100vh; overflow:auto;
+    }
+    .brand{display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; margin-bottom:24px}
+    .brand .logo{
+      width:36px; height:36px; display:grid; place-items:center; border-radius:12px; background:linear-gradient(135deg,var(--accent),#8b5cf6); box-shadow:var(--shadow);
+    }
+    .nav{
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .nav a{
+      text-decoration:none; color:var(--text); padding:10px 12px; border-radius:12px; display:flex; align-items:center; gap:10px;
+      border:1px solid transparent;
+    }
+    .nav a.active, .nav a:hover{
+      background:linear-gradient(0deg, transparent, transparent) padding-box,
+                 linear-gradient(135deg, var(--border), transparent) border-box;
+      border-color:transparent;
+      outline:1px solid var(--border);
+    }
+    .nav .badge{
+      margin-left:auto; font-size:12px; padding:2px 8px; border-radius:999px; background:var(--border); color:var(--muted)
+    }
+
+    /* Topbar */
+    .main{flex:1; display:flex; flex-direction:column; min-width:0}
+    .topbar{
+      display:flex; align-items:center; gap:12px; padding:14px 18px;
+      position:sticky; top:0; background:var(--panel); border-bottom:1px solid var(--border); z-index:5;
+    }
+    .menu-btn{display:none; background:transparent; border:0; color:var(--text); font-size:22px; line-height:0; cursor:pointer}
+    .search{
+      flex:1; position:relative;
+    }
+    .search input{
+      width:100%; padding:12px 40px 12px 40px; border-radius:12px; background:var(--card); color:var(--text);
+      border:1px solid var(--border); outline:none;
+    }
+    .search .icon{
+      position:absolute; left:12px; top:50%; transform:translateY(-50%); opacity:.7
+    }
+    .actions{display:flex; align-items:center; gap:8px}
+    .btn{
+      padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer;
+    }
+
+    /* Content */
+    .content{padding:20px; display:grid; gap:20px}
+    .kpis{
+      display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:16px;
+    }
+    .card{
+      background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow:var(--shadow);
+    }
+    .card h3{margin:0 0 6px 0; font-size:14px; color:var(--muted); font-weight:600}
+    .kpi{
+      display:flex; align-items:flex-end; justify-content:space-between; gap:6px;
+    }
+    .kpi .value{font-size:28px; font-weight:700}
+    .kpi .trend{font-size:12px; padding:4px 8px; border-radius:999px; }
+    .up{background:color-mix(in oklab, var(--accent-2) 18%, transparent); color: var(--accent-2); border:1px solid color-mix(in oklab, var(--accent-2) 40%, transparent)}
+    .down{background:color-mix(in oklab, var(--accent-4) 18%, transparent); color: var(--accent-4); border:1px solid color-mix(in oklab, var(--accent-4) 40%, transparent)}
+
+    .grid-2{
+      display:grid; grid-template-columns: 1.2fr .8fr; gap:16px;
+    }
+    table{width:100%; border-collapse:collapse}
+    th, td{padding:12px; border-bottom:1px solid var(--border); text-align:left; font-size:14px}
+    th{color:var(--muted); font-weight:600}
+    tr:hover td{background:rgba(127,127,127,.06)}
+
+    .footer{padding:14px 20px; color:var(--muted); border-top:1px solid var(--border)}
+    .status{display:inline-flex; align-items:center; gap:6px; padding:2px 8px; border-radius:999px; font-size:12px}
+    .status.paid{background:color-mix(in oklab, var(--accent-2) 18%, transparent); color:var(--accent-2); border:1px solid color-mix(in oklab, var(--accent-2) 40%, transparent)}
+    .status.pending{background:color-mix(in oklab, var(--accent-3) 18%, transparent); color:var(--accent-3); border:1px solid color-mix(in oklab, var(--accent-3) 40%, transparent)}
+    .status.failed{background:color-mix(in oklab, var(--accent-4) 18%, transparent); color:var(--accent-4); border:1px solid color-mix(in oklab, var(--accent-4) 40%, transparent)}
+
+    /* Responsive */
+    @media (max-width: 1100px){
+      .kpis{grid-template-columns: repeat(2, minmax(0,1fr));}
+      .grid-2{grid-template-columns: 1fr;}
+    }
+    @media (max-width: 840px){
+      .sidebar{position:fixed; left:-280px; transition:left .25s ease; z-index:20}
+      .sidebar.open{left:0}
+      .menu-btn{display:inline-flex}
+      body.lock{overflow:hidden}
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <!-- simple logo -->
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" role="img" aria-label="Logo">
+          <path d="M4 12a8 8 0 1116 0 8 8 0 01-16 0zm8-5a1 1 0 00-1 1v3H8a1 1 0 000 2h3v3a1 1 0 002 0v-3h3a1 1 0 000-2h-3V8a1 1 0 00-1-1z"/>
+        </svg>
+      </div>
+      AdminPanel
+    </div>
+    <nav class="nav" aria-label="Main">
+      <a class="active" href="#"><span>🏠</span> Dashboard</a>
+      <a href="#"><span>👥</span> Users <span class="badge">1,208</span></a>
+      <a href="#"><span>🛒</span> Orders <span class="badge">89</span></a>
+      <a href="#"><span>📦</span> Products</a>
+      <a href="#"><span>💬</span> Messages <span class="badge">5</span></a>
+      <a href="#"><span>⚙️</span> Settings</a>
+      <hr style="border:0;border-top:1px solid var(--border); margin:10px 0" />
+      <a href="#"><span>🚪</span> Logout</a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <section class="main">
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Toggle Menu">☰</button>
+      <div class="search" role="search">
+        <span class="icon">🔎</span>
+        <input type="search" placeholder="Search users, orders, products…" aria-label="Search" />
+      </div>
+      <div class="actions">
+        <button class="btn" id="themeBtn" aria-label="Toggle theme">🌗 Theme</button>
+        <button class="btn" aria-label="Notifications">🔔</button>
+        <button class="btn" aria-label="Profile">👤 Admin</button>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <div class="content">
+      <!-- KPIs -->
+      <div class="kpis">
+        <div class="card">
+          <h3>Total Sales</h3>
+          <div class="kpi">
+            <div class="value">₹ 8,42,000</div>
+            <div class="trend up">▲ 12.4%</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>New Users</h3>
+          <div class="kpi">
+            <div class="value">1,208</div>
+            <div class="trend up">▲ 5.1%</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Orders</h3>
+          <div class="kpi">
+            <div class="value">892</div>
+            <div class="trend down">▼ 2.3%</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Refund Rate</h3>
+          <div class="kpi">
+            <div class="value">1.1%</div>
+            <div class="trend up">▲ 0.2%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Chart -->
+        <div class="card">
+          <h3>Revenue (Last 7 Days)</h3>
+          <canvas id="revChart" height="120" aria-label="Revenue chart"></canvas>
+        </div>
+
+        <!-- Activity -->
+        <div class="card">
+          <h3>Quick Actions</h3>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px">
+            <button class="btn" onclick="toast('User invited')">➕ Invite User</button>
+            <button class="btn" onclick="toast('Product added')">📦 Add Product</button>
+            <button class="btn" onclick="toast('Order created')">🛒 Create Order</button>
+            <button class="btn" onclick="toast('Report exported')">⬇️ Export Report</button>
+          </div>
+          <h3 style="margin-top:16px">System Status</h3>
+          <ul style="list-style:none; padding:0; margin:8px 0; display:grid; gap:8px">
+            <li><span class="status paid">Operational</span> API Server</li>
+            <li><span class="status pending">Degraded</span> Search Index</li>
+            <li><span class="status paid">Operational</span> Database</li>
+            <li><span class="status failed">Outage</span> Email Service</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card">
+        <h3>Recent Orders</h3>
+        <div style="overflow:auto">
+          <table role="table" aria-label="Recent orders">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody">
+              <!-- rows inserted by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">© <span id="year"></span> AdminPanel • All rights reserved.</footer>
+  </section>
+
+  <!-- Chart.js (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-7w3rK5nQjzB7m1xI9py6HBIQfZb0J89cQk5lC7o1uJfQF1vG6u6kQ8BqZ5p7t5eM" crossorigin="anonymous"></script>
+
+  <script>
+    // Sidebar toggle (mobile)
+    const sidebar = document.getElementById('sidebar');
+    const menuBtn = document.getElementById('menuBtn');
+    menuBtn?.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+      document.body.classList.toggle('lock');
+    });
+
+    // Theme toggle
+    const themeBtn = document.getElementById('themeBtn');
+    const root = document.body;
+    const savedTheme = localStorage.getItem('admintheme');
+    if(savedTheme){ root.setAttribute('data-theme', savedTheme); }
+    themeBtn.addEventListener('click', ()=>{
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('admintheme', next);
+    });
+
+    // Footer year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Fake orders data
+    const orders = [
+      { id:'#INV-1001', name:'Arun Kumar', date:'2025-08-18', items:3, total:8420, status:'Paid' },
+      { id:'#INV-1002', name:'Divya', date:'2025-08-18', items:1, total:499, status:'Pending' },
+      { id:'#INV-1003', name:'Sana Sheikh', date:'2025-08-17', items:5, total:12999, status:'Paid' },
+      { id:'#INV-1004', name:'Ravi Teja', date:'2025-08-17', items:2, total:1899, status:'Failed' },
+      { id:'#INV-1005', name:'Isha', date:'2025-08-16', items:4, total:2599, status:'Paid' },
+      { id:'#INV-1006', name:'Mohit', date:'2025-08-16', items:2, total:1499, status:'Pending' }
+    ];
+    const tbody = document.getElementById('ordersBody');
+    const fmt = n => '₹ ' + n.toLocaleString('en-IN');
+
+    orders.forEach(o=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${o.id}</td>
+        <td>${o.name}</td>
+        <td>${o.date}</td>
+        <td>${o.items}</td>
+        <td>${fmt(o.total)}</td>
+        <td>
+          <span class="status ${o.status==='Paid'?'paid':o.status==='Pending'?'pending':'failed'}">${o.status}</span>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+
+    // Simple toast
+    function toast(msg){
+      const t = document.createElement('div');
+      t.textContent = msg;
+      t.style.position='fixed'; t.style.right='16px'; t.style.bottom='16px';
+      t.style.background='var(--panel)'; t.style.border='1px solid var(--border)';
+      t.style.padding='10px 12px'; t.style.borderRadius='10px'; t.style.boxShadow='var(--shadow)';
+      t.style.zIndex='50';
+      document.body.appendChild(t);
+      setTimeout(()=>t.remove(), 1800);
+    }
+    window.toast = toast;
+
+    // Revenue chart demo
+    const ctx = document.getElementById('revChart');
+    const data = {
+      labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets: [{
+        label: 'Revenue',
+        data: [120000, 98000, 134000, 148000, 162000, 90000, 130000],
+        borderWidth: 2,
+        tension: .3
+      }]
+    };
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data,
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: getCssVar('--text') } },
+          tooltip: { mode: 'index', intersect:false }
+        },
+        scales: {
+          x: { ticks:{ color:getCssVar('--muted') }, grid:{ color:getCssVar('--border') } },
+          y: { ticks:{ color:getCssVar('--muted') }, grid:{ color:getCssVar('--border') } }
+        }
+      }
+    });
+
+    // Recolor chart on theme change
+    const observer = new MutationObserver(()=>{
+      chart.options.plugins.legend.labels.color = getCssVar('--text');
+      chart.options.scales.x.ticks.color = getCssVar('--muted');
+      chart.options.scales.y.ticks.color = getCssVar('--muted');
+      chart.options.scales.x.grid.color = getCssVar('--border');
+      chart.options.scales.y.grid.color = getCssVar('--border');
+      chart.update();
+    });
+    observer.observe(document.body, { attributes:true, attributeFilter:['data-theme'] });
+
+    function getCssVar(name){
+      return getComputedStyle(document.body).getPropertyValue(name).trim();
+    }
+  </script>
+</body>
+</html>
